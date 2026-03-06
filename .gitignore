@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+*.egg
+*.egg-info/
+dist/
+build/
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+
+# Ignorar a pasta cleaned
+cleaned/
+
+# Ignorar arquivos .db e .sql dentro da pasta sql
+sql/*.db
+sql/*.sql

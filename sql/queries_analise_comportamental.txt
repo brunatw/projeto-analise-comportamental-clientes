@@ -1,0 +1,93 @@
+SELECT * FROM clientes cl LIMIT 20
+
+-- P1. Qual é a receita total gerada por clientes do sexo masculino em comparação com clientes do sexo feminino?
+SELECT genero, SUM(valor_compra_float) AS revenue
+FROM clientes
+GROUP BY genero
+
+
+-- P2. Quais clientes usaram um desconto, mas ainda assim gastaram mais do que o valor médio da compra?
+SELECT id_do_cliente, valor_compra_float
+FROM clientes
+WHERE desconto_aplicado = 'Sim' AND valor_compra_float >= (SELECT AVG(valor_compra_float) FROM clientes_limpo cl)
+
+
+-- P3. Quais são os 5 produtos com a maior classificação média de avaliação?
+SELECT item_comprado, ROUND(AVG(avaliacao::numeric),2) AS "Média de Avaliação dos Produtos"
+FROM clientes
+GROUP BY item_comprado
+ORDER BY AVG(avaliacao) DESC 
+LIMIT 5;
+
+
+-- P4. Comparação de valores médios de compra entre o frete padrão e o frete expresso.
+SELECT tipo_de_envio,
+ROUND(AVG(valor_compra_float::numeric),2)
+FROM clientes
+WHERE tipo_de_envio IN ('Padrao', 'Expresso')
+GROUP BY tipo_de_envio
+
+
+-- P5. Os clientes assinantes gastam mais? Comparação do gasto médio e da receita total entre assinantes e não assinantes.
+SELECT status_de_assinatura,
+COUNT(id_do_cliente) AS total_de_clientes,
+ROUND(AVG(valor_compra_float::numeric),2) AS media_gasto,
+ROUND(SUM(valor_compra_float::numeric),2) AS receita_total
+FROM clientes
+GROUP BY status_de_assinatura
+ORDER BY receita_total, media_gasto DESC;
+
+
+-- P6. Quais são os 5 produtos com a maior porcentagem de compras com descontos aplicados?
+SELECT item_comprado,
+ROUND(100 * SUM(CASE WHEN desconto_aplicado = 'Sim' THEN 1 ELSE 0 END)/COUNT(*),2) AS taxa_de_desconto
+FROM clientes
+GROUP BY item_comprado 
+ORDER BY taxa_de_desconto DESC
+LIMIT 5;
+
+
+-- P7. Segmentação dos clientes em Novos, Recorrentes e Fiéis com base no número total de compras anteriores e amostra da contagem de cada segmento.
+WITH tipo_de_cliente AS (
+SELECT id_do_cliente, compras_anteriores,
+CASE
+	WHEN compras_anteriores = 1 THEN 'Novo'
+	WHEN compras_anteriores BETWEEN 2 AND 10 THEN 'Recorrente'
+	ELSE 'Fiel'
+	END AS segmento_de_cliente
+FROM clientes
+)
+SELECT segmento_de_cliente, COUNT(*) AS "Número de Clientes"
+FROM tipo_de_cliente
+GROUP BY segmento_de_cliente
+
+
+-- P8. Quais são os 3 produtos mais comprados em cada categoria?
+WITH contagem_de_itens AS (
+SELECT categoria,
+item_comprado,
+COUNT(id_do_cliente) AS total_de_pedidos,
+ROW_NUMBER() OVER(PARTITION BY categoria ORDER BY COUNT(id_do_cliente) DESC) AS ranking_de_itens
+FROM clientes 
+GROUP BY categoria, item_comprado
+)
+SELECT ranking_de_itens, categoria, item_comprado, total_de_pedidos
+FROM contagem_de_itens
+WHERE ranking_de_itens <= 3;
+
+
+-- P9. É provável que os clientes que compram com frequência (mais de 5 compras anteriores) também assinem?
+SELECT status_de_assinatura,
+COUNT(id_do_cliente) AS compradores_frequentes
+FROM clientes
+WHERE compras_anteriores > 5
+GROUP BY status_de_assinatura
+
+
+-- P10. Qual é a contribuição de cada faixa etária para a receita?
+SELECT grupo_idade,
+SUM(valor_compra_float) AS contribuicao_total
+FROM clientes
+GROUP BY grupo_idade 
+ORDER BY contribuicao_total DESC;
+
